@@ -19,6 +19,12 @@ const postPath = join(scriptDir, "POST.json");
 
 const X_STATUS_RE = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
 const PLAY_CODE_RE = /^makefun-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAKEFUNAI_QUOTE_RE = /^https:\/\/x\.com\/makefunai\/status\/\d+$/;
+
+function statusId(url: string): string | null {
+  const m = /\/status\/(\d+)$/.exec(url ?? "");
+  return m ? m[1] : null;
+}
 
 function check(name: string, ok: boolean, detail: string): boolean {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name} — ${detail}`);
@@ -57,6 +63,24 @@ function main(): number {
     check(
       "quoted_post_url",
       X_STATUS_RE.test(entry.quoted_post_url ?? ""),
+      entry.quoted_post_url ?? "(missing)",
+    ),
+  );
+  const postId = statusId(entry.post_url ?? "");
+  const quotedId = statusId(entry.quoted_post_url ?? "");
+  results.push(
+    check(
+      "quote_is_different_post",
+      postId !== null && quotedId !== null && postId !== quotedId,
+      postId !== null && quotedId !== null
+        ? `post ${postId} vs quoted ${quotedId}`
+        : "(missing status id)",
+    ),
+  );
+  results.push(
+    check(
+      "quoted_by_makefunai",
+      MAKEFUNAI_QUOTE_RE.test(entry.quoted_post_url ?? ""),
       entry.quoted_post_url ?? "(missing)",
     ),
   );
